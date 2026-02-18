@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VidSumm" />
+  <title>VidSumm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(255,255,255,0.07);
+      --accent: #c8f135;
+      --accent2: #7b61ff;
+      --text: #f0f0f5;
+      --muted: #6b6b80;
+      --danger: #ff5050;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background */
+    body::before {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: -20%;
+      width: 70%;
+      height: 70%;
+      background: radial-gradient(ellipse, rgba(123,97,255,0.12) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: -20%;
+      right: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(ellipse, rgba(200,241,53,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 16px) 20px env(safe-area-inset-bottom, 20px);
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0 28px;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 22px;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--accent); }
+
+    .settings-btn {
+      width: 38px; height: 38px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .settings-btn:active { background: var(--surface2); }
+    .settings-btn svg { width: 18px; height: 18px; stroke: var(--muted); }
+
+    /* API Key Modal */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 0 16px 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      width: 100%; max-width: 480px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      transform: translateY(30px);
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+
+    .modal h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .modal p {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+    .modal p a { color: var(--accent2); text-decoration: none; }
+
+    .modal-actions {
+      display: flex; gap: 10px; margin-top: 16px;
+    }
+    .btn-cancel {
+      flex: 1; padding: 14px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-save {
+      flex: 2; padding: 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      color: #0a0a0f;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-save:active { opacity: 0.8; }
+
+    /* Input area */
+    .input-section {
+      margin-bottom: 20px;
+    }
+
+    .input-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .url-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .url-input-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 16px 16px 16px 44px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    .url-input:focus { border-color: rgba(200,241,53,0.4); }
+    .url-input::placeholder { color: var(--muted); }
+
+    .url-icon {
+      position: absolute;
+      left: 14px; top: 50%;
+      transform: translateY(-50%);
+      width: 18px; height: 18px;
+      opacity: 0.4;
+    }
+
+    .analyze-btn {
+      padding: 0 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #0a0a0f;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s, transform 0.1s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .analyze-btn:active { opacity: 0.8; transform: scale(0.97); }
+    .analyze-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Loading */
+    .loading-bar {
+      height: 2px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 14px 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .loading-bar.active { opacity: 1; }
+    .loading-bar::after {
+      content: '';
+      display: block;
+      height: 100%;
+      width: 40%;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: sweep 1.4s ease-in-out infinite;
+    }
+    @keyframes sweep {
+      0% { transform: translateX(-200%); }
+      100% { transform: translateX(400%); }
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 10px;
+      min-height: 16px;
+      font-style: italic;
+    }
+
+    /* Error */
+    .error-box {
+      background: rgba(255,80,80,0.08);
+      border: 1px solid rgba(255,80,80,0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 12px;
+      color: #ff8080;
+      display: none;
+      margin-bottom: 14px;
+    }
+    .error-box.show { display: block; }
+
+    /* Results */
+    .results {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeUp 0.4s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(200,241,53,0.3), transparent);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .copy-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 6px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:active { background: rgba(200,241,53,0.1); border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { background: rgba(200,241,53,0.1); border-color: var(--accent); color: var(--accent); }
+    .copy-btn svg { width: 12px; height: 12px; }
+
+    .card-body {
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: #c8c8d4;
+    }
+
+    .card-body strong { color: var(--text); font-weight: 500; }
+
+    /* Share row */
+    .share-row {
+      display: flex;
+      gap: 10px;
+    }
+    .share-btn {
+      flex: 1;
+      padding: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: all 0.2s;
+    }
+    .share-btn:active { background: rgba(200,241,53,0.1); border-color: var(--accent); }
+    .share-btn svg { width: 16px; height: 16px; }
+
+    /* Q&A section */
+    .qa-section {
+      margin-top: 4px;
+    }
+
+    .qa-history {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 14px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .qa-bubble {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qa-q {
+      align-self: flex-end;
+      background: var(--accent2);
+      color: white;
+      padding: 10px 14px;
+      border-radius: 16px 16px 4px 16px;
+      font-size: 13px;
+      max-width: 85%;
+      line-height: 1.5;
+    }
+
+    .qa-a {
+      align-self: flex-start;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: #c8c8d4;
+      padding: 12px 14px;
+      border-radius: 4px 16px 16px 16px;
+      font-size: 13px;
+      max-width: 92%;
+      line-height: 1.65;
+    }
+
+    .qa-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .qa-input {
+      flex: 1;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s;
+    }
+    .qa-input:focus { border-color: rgba(123,97,255,0.5); }
+    .qa-input::placeholder { color: var(--muted); }
+
+    .qa-send {
+      width: 48px; height: 48px;
+      background: var(--accent2);
+      border: none;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+    .qa-send:active { opacity: 0.7; }
+    .qa-send:disabled { opacity: 0.3; cursor: not-allowed; }
+    .qa-send svg { width: 18px; height: 18px; stroke: white; fill: none; }
+
+    .field {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .field:focus { border-color: rgba(200,241,53,0.4); }
+    .field::placeholder { color: var(--muted); }
+
+    /* No results state */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 40px 20px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 64px; height: 64px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .empty-icon svg { width: 28px; height: 28px; stroke: var(--muted); }
+    .empty-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .empty-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 260px;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #0a0a0f;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .api-warn {
+      background: rgba(255,160,50,0.08);
+      border: 1px solid rgba(255,160,50,0.25);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 11.5px;
+      color: #ffb060;
+      margin-bottom: 16px;
+      line-height: 1.6;
+      display: none;
+    }
+    .api-warn.show { display: block; }
+    .api-warn a { color: #ffd080; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Vid<span>Summ</span></div>
+    <button class="settings-btn" id="settingsBtn" aria-label="Settings">
+      <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- API key warning -->
+  <div class="api-warn" id="apiWarn">
+    ⚠️ No API key set. Tap the ⚙️ settings icon to add your <a href="https://console.anthropic.com" target="_blank">Anthropic API key</a>.
+  </div>
+
+  <!-- URL Input -->
+  <div class="input-section">
+    <span class="input-label">YouTube URL</span>
+    <div class="url-row">
+      <div class="url-input-wrap">
+        <svg class="url-icon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.965C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.965A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
+          <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/>
+        </svg>
+        <input class="url-input" id="urlInput" type="url" placeholder="paste youtube.com/watch?v=..." autocomplete="off" autocorrect="off" spellcheck="false" />
+      </div>
+      <button class="analyze-btn" id="analyzeBtn">
+        <div class="spinner" id="btnSpinner"></div>
+        <span id="btnLabel">Go</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading bar -->
+  <div class="loading-bar" id="loadingBar"></div>
+  <div class="status-text" id="statusText"></div>
+
+  <!-- Error -->
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- Empty state -->
+  <div class="empty-state" id="emptyState">
+    <div class="empty-icon">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M15 10l4.553-2.069A1 1 0 0 1 21 8.82v6.36a1 1 0 0 1-1.447.889L15 14M3 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/>
+      </svg>
+    </div>
+    <div class="empty-title">Paste a video link</div>
+    <div class="empty-sub">Drop any YouTube URL above to get an instant AI summary + follow-up Q&A</div>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results" style="display:none;">
+
+    <!-- Summary card -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Summary</span>
+        <button class="copy-btn" id="copySummaryBtn">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+      <div class="card-body" id="summaryText"></div>
+    </div>
+
+    <!-- Share row -->
+    <div class="share-row">
+      <button class="share-btn" id="shareBtn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        Share
+      </button>
+      <button class="share-btn" id="copyAllBtn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy All
+      </button>
+    </div>
+
+    <!-- Q&A card -->
+    <div class="card qa-section">
+      <div class="card-header">
+        <span class="card-title">Ask a question</span>
+      </div>
+      <div class="qa-history" id="qaHistory"></div>
+      <div class="qa-input-row">
+        <input class="qa-input" id="qaInput" type="text" placeholder="What did they say about…" />
+        <button class="qa-send" id="qaSendBtn">
+          <svg stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>API Key</h3>
+    <p>Enter your Anthropic API key. It's stored only in your browser — never sent anywhere except Anthropic.<br>Get one at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+    <input class="field" type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" />
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancelModal">Cancel</button>
+      <button class="btn-save" id="saveApiKey">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  let transcript = '';
+  let summaryContent = '';
+  let apiKey = localStorage.getItem('vidsumm_key') || '';
+
+  // ── DOM refs ───────────────────────────────────────────────────
+  const urlInput      = document.getElementById('urlInput');
+  const analyzeBtn    = document.getElementById('analyzeBtn');
+  const btnLabel      = document.getElementById('btnLabel');
+  const btnSpinner    = document.getElementById('btnSpinner');
+  const loadingBar    = document.getElementById('loadingBar');
+  const statusText    = document.getElementById('statusText');
+  const errorBox      = document.getElementById('errorBox');
+  const emptyState    = document.getElementById('emptyState');
+  const results       = document.getElementById('results');
+  const summaryText   = document.getElementById('summaryText');
+  const copySummaryBtn= document.getElementById('copySummaryBtn');
+  const shareBtn      = document.getElementById('shareBtn');
+  const copyAllBtn    = document.getElementById('copyAllBtn');
+  const qaInput       = document.getElementById('qaInput');
+  const qaSendBtn     = document.getElementById('qaSendBtn');
+  const qaHistory     = document.getElementById('qaHistory');
+  const settingsBtn   = document.getElementById('settingsBtn');
+  const modalOverlay  = document.getElementById('modalOverlay');
+  const cancelModal   = document.getElementById('cancelModal');
+  const saveApiKey    = document.getElementById('saveApiKey');
+  const apiKeyInput   = document.getElementById('apiKeyInput');
+  const apiWarn       = document.getElementById('apiWarn');
+
+  // ── Init ───────────────────────────────────────────────────────
+  if (!apiKey) apiWarn.classList.add('show');
+  if (apiKey) apiKeyInput.value = apiKey;
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function extractVideoId(url) {
+    url = url.trim();
+    if (url.includes('watch?v=')) return url.split('watch?v=')[1].split('&')[0];
+    if (url.includes('youtu.be/')) return url.split('youtu.be/')[1].split('?')[0];
+    if (url.includes('shorts/')) return url.split('shorts/')[1].split('?')[0];
+    // assume raw ID
+    if (/^[a-zA-Z0-9_-]{11}$/.test(url)) return url;
+    return null;
+  }
+
+  function setLoading(active, status = '') {
+    loadingBar.classList.toggle('active', active);
+    statusText.textContent = status;
+    analyzeBtn.disabled = active;
+    btnSpinner.classList.toggle('show', active);
+    btnLabel.textContent = active ? '' : 'Go';
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.classList.add('show');
+  }
+
+  function clearError() {
+    errorBox.classList.remove('show');
+  }
+
+  // ── Fetch transcript ───────────────────────────────────────────
+  // Strategy: try multiple CORS-friendly approaches in sequence
+
+  // Method 1: supadata.ai free transcript API
+  async function fetchTranscriptSupadata(videoId) {
+    const resp = await fetch(`https://api.supadata.ai/v1/youtube/transcript?videoId=${videoId}&lang=en`, {
+      headers: { 'x-api-key': 'free' }
+    });
+    if (!resp.ok) throw new Error('supadata failed');
+    const data = await resp.json();
+    if (!data.content || !data.content.length) throw new Error('empty');
+    return data.content.map(s => s.text).join(' ').trim();
+  }
+
+  // Method 2: tactiq.io free transcript API
+  async function fetchTranscriptTactiq(videoId) {
+    const resp = await fetch(`https://tactiq-apps-prod.tactiq.io/transcript`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ videoUrl: `https://www.youtube.com/watch?v=${videoId}`, langCode: 'en' })
+    });
+    if (!resp.ok) throw new Error('tactiq failed');
+    const data = await resp.json();
+    if (!data.captions || !data.captions.length) throw new Error('empty');
+    return data.captions.map(c => c.text).join(' ').trim();
+  }
+
+  // Method 3: kome.ai transcript API
+  async function fetchTranscriptKome(videoId) {
+    const resp = await fetch(`https://kome.ai/api/transcript`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ video_id: videoId, format: false })
+    });
+    if (!resp.ok) throw new Error('kome failed');
+    const data = await resp.json();
+    if (!data.transcript) throw new Error('empty');
+    return data.transcript.trim();
+  }
+
+  // Method 4: youtubetranscript.com
+  async function fetchTranscript(videoId) {
+    const resp = await fetch(`https://youtubetranscript.com/?server_vid2=${videoId}`);
+    if (!resp.ok) throw new Error('ytranscript failed');
+    const text = await resp.text();
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(text, 'text/xml');
+    const items = doc.querySelectorAll('text');
+    if (!items.length) throw new Error('empty');
+    return Array.from(items).map(el => el.textContent.trim()).join(' ');
+  }
+
+  // Method 5: allorigins CORS proxy → YouTube timedtext
+  async function fetchTranscriptAlt(videoId) {
+    const timedTextUrl = encodeURIComponent(`https://www.youtube.com/api/timedtext?lang=en&v=${videoId}&fmt=json3`);
+    const resp = await fetch(`https://api.allorigins.win/get?url=${timedTextUrl}`);
+    if (!resp.ok) throw new Error('allorigins failed');
+    const json = await resp.json();
+    const data = JSON.parse(json.contents);
+    if (!data.events) throw new Error('empty');
+    return data.events
+      .filter(e => e.segs)
+      .flatMap(e => e.segs.map(s => s.utf8 || ''))
+      .join(' ').replace(/\n/g,' ').replace(/  +/g,' ').trim();
+  }
+
+  // ── Analyze with Claude ────────────────────────────────────────
+  async function analyzeWithClaude(transcript) {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        messages: [{
+          role: 'user',
+          content: `Analyze this YouTube video transcript and provide:
+
+**Executive Summary** (2-3 sentences)
+
+**Key Takeaways** (5-7 bullet points, each starting with •)
+
+**Main Themes** (3-4 themes, each on its own line starting with →)
+
+Transcript:
+${transcript.slice(0, 60000)}`
+        }]
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${resp.status}`);
+    }
+    const data = await resp.json();
+    return data.content[0].text;
+  }
+
+  // ── Ask question ───────────────────────────────────────────────
+  async function askQuestion(question) {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 800,
+        messages: [{
+          role: 'user',
+          content: `Based on this video transcript, answer concisely:\n\nQuestion: ${question}\n\nTranscript:\n${transcript.slice(0, 60000)}`
+        }]
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err?.error?.message || `API error ${resp.status}`);
+    }
+    const data = await resp.json();
+    return data.content[0].text;
+  }
+
+  // ── Render summary ─────────────────────────────────────────────
+  function renderSummary(text) {
+    // Convert markdown-ish to HTML
+    let html = text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/^• (.+)$/gm, '<div style="margin:4px 0;padding-left:12px;border-left:2px solid rgba(200,241,53,0.4)">$1</div>')
+      .replace(/^→ (.+)$/gm, '<div style="margin:4px 0;color:#c8f135;font-size:12px;letter-spacing:0.05em">→ $1</div>')
+      .replace(/\n\n/g, '<br><br>')
+      .replace(/\n/g, '<br>');
+    summaryText.innerHTML = html;
+    summaryContent = text;
+  }
+
+  // ── Main analyze flow ──────────────────────────────────────────
+  analyzeBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    if (!url) return;
+    if (!apiKey) { showError('Please add your Anthropic API key in Settings ⚙️'); return; }
+
+    clearError();
+    const videoId = extractVideoId(url);
+    if (!videoId) { showError('Invalid YouTube URL. Try: youtube.com/watch?v=...'); return; }
+
+    emptyState.style.display = 'none';
+    results.style.display = 'none';
+    qaHistory.innerHTML = '';
+    const methods = [
+      { name: 'kome.ai',               fn: () => fetchTranscriptKome(videoId) },
+      { name: 'tactiq.io',             fn: () => fetchTranscriptTactiq(videoId) },
+      { name: 'supadata.ai',           fn: () => fetchTranscriptSupadata(videoId) },
+      { name: 'youtubetranscript.com', fn: () => fetchTranscript(videoId) },
+      { name: 'allorigins proxy',      fn: () => fetchTranscriptAlt(videoId) },
+    ];
+
+    transcript = '';
+    for (const method of methods) {
+      try {
+        setLoading(true, `fetching transcript via ${method.name}…`);
+        const t = await method.fn();
+        if (t && t.length > 50) { transcript = t; break; }
+      } catch (e) { /* try next */ }
+    }
+
+    if (!transcript) {
+      setLoading(false);
+      showError('Could not get captions from any source. Make sure the video has English subtitles enabled.');
+      emptyState.style.display = 'flex';
+      return;
+    }
+
+    setLoading(true, 'analyzing with Claude…');
+
+    try {
+      const summary = await analyzeWithClaude(transcript);
+      renderSummary(summary);
+      results.style.display = 'flex';
+      setLoading(false);
+      results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) {
+      setLoading(false);
+      showError('Claude error: ' + e.message);
+      emptyState.style.display = 'flex';
+    }
+  });
+
+  urlInput.addEventListener('keydown', e => { if (e.key === 'Enter') analyzeBtn.click(); });
+
+  // ── Q&A ───────────────────────────────────────────────────────
+  async function sendQuestion() {
+    const q = qaInput.value.trim();
+    if (!q || !transcript) return;
+    qaInput.value = '';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'qa-bubble';
+    bubble.innerHTML = `<div class="qa-q">${escHtml(q)}</div><div class="qa-a" style="color:var(--muted);font-style:italic;font-size:12px">thinking…</div>`;
+    qaHistory.appendChild(bubble);
+    qaHistory.scrollTop = qaHistory.scrollHeight;
+
+    qaSendBtn.disabled = true;
+    try {
+      const answer = await askQuestion(q);
+      bubble.querySelector('.qa-a').innerHTML = answer.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+      bubble.querySelector('.qa-a').style.fontStyle = '';
+      bubble.querySelector('.qa-a').style.color = '';
+    } catch (e) {
+      bubble.querySelector('.qa-a').textContent = 'Error: ' + e.message;
+      bubble.querySelector('.qa-a').style.color = 'var(--danger)';
+    } finally {
+      qaSendBtn.disabled = false;
+      qaHistory.scrollTop = qaHistory.scrollHeight;
+    }
+  }
+
+  qaSendBtn.addEventListener('click', sendQuestion);
+  qaInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendQuestion(); });
+
+  function escHtml(t) {
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Copy summary ───────────────────────────────────────────────
+  copySummaryBtn.addEventListener('click', () => {
+    navigator.clipboard.writeText(summaryContent).then(() => {
+      copySummaryBtn.classList.add('copied');
+      copySummaryBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Done`;
+      setTimeout(() => {
+        copySummaryBtn.classList.remove('copied');
+        copySummaryBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy`;
+      }, 2000);
+    });
+  });
+
+  // ── Copy all ───────────────────────────────────────────────────
+  copyAllBtn.addEventListener('click', () => {
+    const full = `VIDEO SUMMARY\n${'─'.repeat(40)}\n${summaryContent}`;
+    navigator.clipboard.writeText(full);
+    copyAllBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    setTimeout(() => {
+      copyAllBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy All`;
+    }, 2000);
+  });
+
+  // ── Share ──────────────────────────────────────────────────────
+  shareBtn.addEventListener('click', () => {
+    if (navigator.share) {
+      navigator.share({
+        title: 'Video Summary',
+        text: summaryContent,
+        url: urlInput.value
+      }).catch(() => {});
+    } else {
+      navigator.clipboard.writeText(summaryContent);
+      shareBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Copied`;
+      setTimeout(() => {
+        shareBtn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg> Share`;
+      }, 2000);
+    }
+  });
+
+  // ── Settings modal ─────────────────────────────────────────────
+  settingsBtn.addEventListener('click', () => {
+    apiKeyInput.value = apiKey;
+    modalOverlay.classList.add('open');
+  });
+
+  cancelModal.addEventListener('click', () => modalOverlay.classList.remove('open'));
+
+  modalOverlay.addEventListener('click', e => {
+    if (e.target === modalOverlay) modalOverlay.classList.remove('open');
+  });
+
+  saveApiKey.addEventListener('click', () => {
+    const key = apiKeyInput.value.trim();
+    if (key) {
+      apiKey = key;
+      localStorage.setItem('vidsumm_key', key);
+      apiWarn.classList.remove('show');
+    } else {
+      localStorage.removeItem('vidsumm_key');
+      apiKey = '';
+      apiWarn.classList.add('show');
+    }
+    modalOverlay.classList.remove('open');
+  });
+</script>
+</body>
+</html>
